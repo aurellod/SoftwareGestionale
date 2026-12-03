@@ -8,7 +8,7 @@ POST {{host}}/api/categorie
 Content-Type: application/json
 
 {
-  "nomeCategoria": "Raccorderia"
+  "nomeCategoria": "Guarnizioni"
 }
 
 ### Dettaglio (cambia 1 con un Id esistente)
@@ -102,3 +102,220 @@ DELETE {{host}}/api/ubicazioni/{{furgone2.response.body.$.idUbicazione}}
 
 ### 7. Id inesistente: deve rispondere 404
 POST {{host}}/api/ubicazioni/999/disattiva
+
+
+### ================= ARTICOLI =================
+# Metti qui l'Id di una categoria che esiste (vedi "Elenco categorie")
+@idCategoria = 4
+
+### Elenco articoli attivi
+GET {{host}}/api/articoli
+
+### Ricerca nel nome o nel codice
+GET {{host}}/api/articoli?cerca=valv
+
+### Filtro per categoria, con anche i disattivati
+GET {{host}}/api/articoli?idCategoria={{idCategoria}}&includiDisattivati=true
+
+### 1. Crea un articolo: 201, il codice torna "VS-12" e c'è nomeCategoria
+POST {{host}}/api/articoli
+Content-Type: application/json
+
+{
+  "nomeArticolo": "Guarnizioni in gomma",
+  "idCategoria": {{idCategoria}},
+  "unitaMisura": "pz",
+  "codiceArticolo": ""
+}
+
+### 2. Categoria inesistente: deve rispondere 400
+POST {{host}}/api/articoli
+Content-Type: application/json
+
+{
+  "nomeArticolo": "Articolo di prova",
+  "idCategoria": 9999
+}
+
+### 3. Unità di misura non ammessa: deve rispondere 400
+POST {{host}}/api/articoli
+Content-Type: application/json
+
+{
+  "nomeArticolo": "Tubo multistrato 16",
+  "idCategoria": {{idCategoria}},
+  "unitaMisura": "metri"
+}
+
+### 4. Senza unità di misura: 201 con "unitaMisura": "pz"
+# @name articolo2
+POST {{host}}/api/articoli
+Content-Type: application/json
+
+{
+  "nomeArticolo": "Guarnizione 3/4",
+  "idCategoria": {{idCategoria}}
+}
+
+### Dettaglio dell'articolo creato nella richiesta 4
+GET {{host}}/api/articoli/{{articolo2.response.body.$.idArticolo}}
+
+### 5. Modifica: 204
+PUT {{host}}/api/articoli/{{articolo2.response.body.$.idArticolo}}
+Content-Type: application/json
+
+{
+  "nomeArticolo": "Guarnizione in fibra 3/4",
+  "idCategoria": {{idCategoria}},
+  "unitaMisura": "conf",
+  "codiceArticolo": "GF-34"
+}
+
+### 6. Disattiva: 204 (poi rilancia l'elenco: non deve comparire)
+POST {{host}}/api/articoli/{{articolo2.response.body.$.idArticolo}}/disattiva
+
+### 7. Riattiva: 204
+POST {{host}}/api/articoli/{{articolo2.response.body.$.idArticolo}}/riattiva
+
+### 8. Elimina: 204, perché non ha storico
+DELETE {{host}}/api/articoli/{{articolo2.response.body.$.idArticolo}}
+
+### 9. Id inesistente: deve rispondere 404
+GET {{host}}/api/articoli/999
+
+
+### ================= GIACENZE E MOVIMENTI =================
+# Metti gli Id di un articolo attivo e di due ubicazioni attive (vedi gli elenchi sopra).
+# Se ti manca la seconda ubicazione, creala con la richiesta "Crea Furgone 2" delle Ubicazioni.
+@idArticoloProva = 1
+@idFurgoneA = 1
+@idFurgoneB = 2
+
+### 1. Carico di 10 sul furgone A: 201
+POST {{host}}/api/movimenti
+Content-Type: application/json
+
+{
+  "tipoMovimento": "Carico",
+  "idArticolo": {{idArticoloProva}},
+  "quantita": 10,
+  "idUbicazioneDestinazione": {{idFurgoneA}},
+  "note": "Primo carico di prova"
+}
+
+### 2. Cosa c'è sul furgone A: la giacenza vale 10
+GET {{host}}/api/giacenze?idUbicazione={{idFurgoneA}}
+
+### 3. Uso di 4 dal furgone A: 201, la giacenza scende a 6
+POST {{host}}/api/movimenti
+Content-Type: application/json
+
+{
+  "tipoMovimento": "Uso",
+  "idArticolo": {{idArticoloProva}},
+  "quantita": 4,
+  "idUbicazioneOrigine": {{idFurgoneA}}
+}
+
+### 4. Uso di 20: deve rispondere 409 (R2), la giacenza resta 6
+POST {{host}}/api/movimenti
+Content-Type: application/json
+
+{
+  "tipoMovimento": "Uso",
+  "idArticolo": {{idArticoloProva}},
+  "quantita": 20,
+  "idUbicazioneOrigine": {{idFurgoneA}}
+}
+
+### 5. Trasferimento di 2 da A a B: 201, A scende a 4 e B sale a 2
+POST {{host}}/api/movimenti
+Content-Type: application/json
+
+{
+  "tipoMovimento": "Trasferimento",
+  "idArticolo": {{idArticoloProva}},
+  "quantita": 2,
+  "idUbicazioneOrigine": {{idFurgoneA}},
+  "idUbicazioneDestinazione": {{idFurgoneB}}
+}
+
+### 6. Su quali furgoni si trova l'articolo: A con 4, B con 2
+GET {{host}}/api/giacenze?idArticolo={{idArticoloProva}}
+
+### 7. Carico con l'origine indicata: deve rispondere 400 (R5)
+POST {{host}}/api/movimenti
+Content-Type: application/json
+
+{
+  "tipoMovimento": "Carico",
+  "idArticolo": {{idArticoloProva}},
+  "quantita": 1,
+  "idUbicazioneOrigine": {{idFurgoneA}},
+  "idUbicazioneDestinazione": {{idFurgoneB}}
+}
+
+### 8. Movimento senza tipo: deve rispondere 400
+POST {{host}}/api/movimenti
+Content-Type: application/json
+
+{
+  "idArticolo": {{idArticoloProva}},
+  "quantita": 1,
+  "idUbicazioneDestinazione": {{idFurgoneA}}
+}
+
+### 9. Soglia 5 sul furgone A: 200, con 4 pezzi lo stato diventa "DaOrdinare"
+PUT {{host}}/api/giacenze/{{idArticoloProva}}/{{idFurgoneA}}/soglia
+Content-Type: application/json
+
+{
+  "sogliaMinima": 5
+}
+
+### 10. Lista "Da ordinare": c'è l'articolo sul furgone A
+GET {{host}}/api/giacenze/da-ordinare
+
+### 11. Segna come ordinato: 204
+POST {{host}}/api/giacenze/{{idArticoloProva}}/{{idFurgoneA}}/ordinato
+
+### 12. Di nuovo: deve rispondere 409 (è già "Ordinato")
+POST {{host}}/api/giacenze/{{idArticoloProva}}/{{idFurgoneA}}/ordinato
+
+### 13. Lista con anche gli ordinati: c'è, con stato "Ordinato"
+GET {{host}}/api/giacenze/da-ordinare?includiOrdinati=true
+
+### 14. Arriva la merce: carico di 10 su A, la quantità sale a 14 e lo stato torna "Ok"
+POST {{host}}/api/movimenti
+Content-Type: application/json
+
+{
+  "tipoMovimento": "Carico",
+  "idArticolo": {{idArticoloProva}},
+  "quantita": 10,
+  "idUbicazioneDestinazione": {{idFurgoneA}}
+}
+
+### 15. Correzione: il conteggio reale su A è 1 in meno, quindi origine A
+POST {{host}}/api/movimenti
+Content-Type: application/json
+
+{
+  "tipoMovimento": "Correzione",
+  "idArticolo": {{idArticoloProva}},
+  "quantita": 1,
+  "idUbicazioneOrigine": {{idFurgoneA}},
+  "note": "Conteggio di fine mese"
+}
+
+### 16. Storico dell'articolo, dal più recente
+GET {{host}}/api/movimenti?idArticolo={{idArticoloProva}}
+
+### 17. Storico del furgone B (origine o destinazione)
+GET {{host}}/api/movimenti?idUbicazione={{idFurgoneB}}
+
+### 18. Articolo con il totale su tutti i furgoni (campo quantitaTotale)
+GET {{host}}/api/articoli/{{idArticoloProva}}
+
+### 19. Elimina un articolo con storico: deve rispondere 409 (R6)
+DELETE {{host}}/api/articoli/{{idArticoloProva}}
