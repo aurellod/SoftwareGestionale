@@ -1,6 +1,104 @@
-@Gestionale.Api_HostAddress = http://localhost:5165
+@host = http://localhost:5165
 
-GET {{Gestionale.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+### Elenco categorie
+GET {{host}}/api/categorie
 
-###
+### Crea una categoria
+POST {{host}}/api/categorie
+Content-Type: application/json
+
+{
+  "nomeCategoria": "Raccorderia"
+}
+
+### Dettaglio (cambia 1 con un Id esistente)
+GET {{host}}/api/categorie/2
+
+### Rinomina
+PUT {{host}}/api/categorie/3
+Content-Type: application/json
+
+{
+  "nomeCategoria": "bubi"
+}
+
+### Nome vuoto: deve rispondere 400 con il messaggio di errore
+POST {{host}}/api/categorie
+Content-Type: application/json
+
+{
+  "nomeCategoria": ""
+}
+
+### Elimina
+DELETE {{host}}/api/categorie/3
+
+
+### ================= UBICAZIONI =================
+
+### Elenco ubicazioni attive
+GET {{host}}/api/ubicazioni
+
+### Elenco con anche le disattivate
+GET {{host}}/api/ubicazioni?includiDisattivate=true
+
+### 1. Crea Furgone 1: 201, la targa deve tornare "AB123CD"
+POST {{host}}/api/ubicazioni
+Content-Type: application/json
+
+{
+  "nomeUbicazione": "Peugeot Rifter",
+  "tipoUbicazione": "Furgone",
+  "targa": "gb126jl"
+}
+
+### 2. Stesso nome in minuscolo: deve rispondere 409
+POST {{host}}/api/ubicazioni
+Content-Type: application/json
+
+{
+  "nomeUbicazione": "furgone 1"
+}
+
+### 3. Crea Furgone 2 senza tipo: 201 con "tipoUbicazione": "Furgone"
+# @name furgone2
+POST {{host}}/api/ubicazioni
+Content-Type: application/json
+
+{
+  "nomeUbicazione": "Furgone 2"
+}
+
+### Dettaglio Furgone 2 (usa l'Id restituito dalla richiesta 3)
+GET {{host}}/api/ubicazioni/{{furgone2.response.body.$.idUbicazione}}
+
+### Modifica Furgone 2: 204
+PUT {{host}}/api/ubicazioni/{{furgone2.response.body.$.idUbicazione}}
+Content-Type: application/json
+
+{
+  "nomeUbicazione": "Furgone 2",
+  "tipoUbicazione": "Furgone",
+  "targa": "cd456ef"
+}
+
+### Tipo inesistente: deve rispondere 400
+POST {{host}}/api/ubicazioni
+Content-Type: application/json
+
+{
+  "nomeUbicazione": "Camion",
+  "tipoUbicazione": "Camion"
+}
+
+### 4. Disattiva Furgone 2: 204 (poi rilancia i due elenchi in cima)
+POST {{host}}/api/ubicazioni/{{furgone2.response.body.$.idUbicazione}}/disattiva
+
+### 5. Riattiva Furgone 2: 204, torna nell'elenco
+POST {{host}}/api/ubicazioni/{{furgone2.response.body.$.idUbicazione}}/riattiva
+
+### 6. Elimina Furgone 2: 204, perché non ha storico
+DELETE {{host}}/api/ubicazioni/{{furgone2.response.body.$.idUbicazione}}
+
+### 7. Id inesistente: deve rispondere 404
+POST {{host}}/api/ubicazioni/999/disattiva
