@@ -21,12 +21,13 @@ public class GiacenzeController(GestionaleDbContext db, ILogger<GiacenzeControll
 
     // GET api/giacenze?idUbicazione=1 -> cosa c'è su un furgone
     // GET api/giacenze?idArticolo=5   -> su quali furgoni si trova un articolo
+    // Articoli e ubicazioni disattivati non compaiono (R6): restano visibili solo nello storico dei movimenti.
     [HttpGet]
     public async Task<List<GiacenzaDto>> Elenco(
         [FromQuery] int? idUbicazione = null,
         [FromQuery] int? idArticolo = null)
     {
-        var query = db.Giacenze.AsQueryable();
+        var query = db.Giacenze.Where(g => g.Articolo.Attivo && g.Ubicazione.Attivo);
 
         if (idUbicazione is not null)
             query = query.Where(g => g.IdUbicazione == idUbicazione);

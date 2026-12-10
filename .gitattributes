@@ -1,0 +1,2 @@
+# Git salva tutti i file di testo con fine riga LF; su Windows li consegna con CRLF
+* text=auto
