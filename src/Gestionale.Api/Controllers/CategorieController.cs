@@ -69,20 +69,26 @@ public class CategorieController(GestionaleDbContext db) : ControllerBase
         return NoContent();
     }
 
-    // DELETE api/categorie/5 -> solo se la categoria non contiene articoli
+    // DELETE api/categorie/5 -> cancella anche i suoi articoli, con giacenze e movimenti
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Elimina(int id)
     {
-        var categoria = await db.Categorie.FindAsync(id);
-        if (categoria is null)
+        if (!await db.Categorie.AnyAsync(c => c.IdCategoria == id))
             return NotFound();
 
-        if (await db.Articoli.AnyAsync(a => a.IdCategoria == id))
-            return Problem("La categoria contiene degli articoli: spostali in un'altra categoria prima di eliminarla.",
-                statusCode: StatusCodes.Status409Conflict);
+        // Tutto o niente: se un passo fallisce, il database torna com'era
+        await using var transazione = await db.Database.BeginTransactionAsync();
 
-        db.Categorie.Remove(categoria);
-        await db.SaveChangesAsync();
+        // Query non ancora eseguita: dentro i Where diventa una sottoquery SQL (IN (SELECT ...))
+        var idArticoli = db.Articoli.Where(a => a.IdCategoria == id).Select(a => a.IdArticolo);
+
+        // Dal basso verso l'alto: movimenti e giacenze, poi articoli e categoria
+        await db.Movimenti.Where(m => idArticoli.Contains(m.IdArticolo)).ExecuteDeleteAsync();
+        await db.Giacenze.Where(g => idArticoli.Contains(g.IdArticolo)).ExecuteDeleteAsync();
+        await db.Articoli.Where(a => a.IdCategoria == id).ExecuteDeleteAsync();
+        await db.Categorie.Where(c => c.IdCategoria == id).ExecuteDeleteAsync();
+
+        await transazione.CommitAsync();
         return NoContent();
     }
 

@@ -1,8 +1,11 @@
-// Se la risposta è un errore, lancia un'eccezione con il messaggio dell'API
+// Se la risposta è un errore, lancia un'eccezione con il messaggio dell'API.
+// - Errori delle regole (Problem di ASP.NET): il messaggio è nel campo "detail".
+// - Errori di validazione dei DTO (400 automatico di [ApiController]): i messaggi sono in "errors".
 async function controlla(risposta) {
   if (!risposta.ok) {
     const problema = await risposta.json().catch(() => null)
-    throw new Error(problema?.detail ?? `Errore ${risposta.status}`)
+    const validazione = problema?.errors ? Object.values(problema.errors).flat().join(' ') : null
+    throw new Error(problema?.detail ?? validazione ?? `Errore ${risposta.status}`)
   }
 }
 
@@ -13,7 +16,8 @@ export async function getJson(url) {
   return risposta.json()
 }
 
-// Restituisce il JSON della risposta, oppure null se l'API risponde 204
+// POST, PUT o DELETE. Se passi "dati", li manda come JSON.
+// Restituisce il JSON della risposta, oppure null se l'API risponde 204 (nessun contenuto).
 export async function invia(url, metodo = 'POST', dati) {
   const opzioni = { method: metodo }
 

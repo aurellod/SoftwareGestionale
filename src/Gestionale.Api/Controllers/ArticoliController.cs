@@ -117,23 +117,30 @@ public class ArticoliController(GestionaleDbContext db) : ControllerBase
     [HttpPost("{id:int}/riattiva")]
     public Task<IActionResult> Riattiva(int id) => ImpostaAttivo(id, true);
 
-    // DELETE api/articoli/5 -> solo se l'articolo non è mai stato usato (R6)
+    // DELETE api/articoli/5 -> elimina l'articolo con giacenze e movimenti (CR 11/12, senza vincoli)
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Elimina(int id)
     {
-        var articolo = await db.Articoli.FindAsync(id);
-        if (articolo is null)
+        if (!await db.Articoli.AnyAsync(a => a.IdArticolo == id))
             return NotFound();
 
-        var haStorico =
-            await db.Giacenze.AnyAsync(g => g.IdArticolo == id) ||
-            await db.Movimenti.AnyAsync(m => m.IdArticolo == id);
+        // Regola R6 sospesa dalla CR: si decide dopo la prova di Emanuele
+        // var haStorico =
+        //     await db.Giacenze.AnyAsync(g => g.IdArticolo == id) ||
+        //     await db.Movimenti.AnyAsync(m => m.IdArticolo == id);
+        //
+        // if (haStorico)
+        //     return Problem("L'articolo ha uno storico: usa Disattiva.", statusCode: StatusCodes.Status409Conflict);
 
-        if (haStorico)
-            return Problem("L'articolo ha uno storico: usa Disattiva.", statusCode: StatusCodes.Status409Conflict);
+        // Tutto o niente: se un passo fallisce, il database torna com'era
+        await using var transazione = await db.Database.BeginTransactionAsync();
 
-        db.Articoli.Remove(articolo);
-        await db.SaveChangesAsync();
+        // Prima i figli, poi l'articolo (le chiavi esterne sono Restrict)
+        await db.Movimenti.Where(m => m.IdArticolo == id).ExecuteDeleteAsync();
+        await db.Giacenze.Where(g => g.IdArticolo == id).ExecuteDeleteAsync();
+        await db.Articoli.Where(a => a.IdArticolo == id).ExecuteDeleteAsync();
+
+        await transazione.CommitAsync();
         return NoContent();
     }
 

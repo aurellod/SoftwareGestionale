@@ -89,7 +89,7 @@ public class UbicazioniController(GestionaleDbContext db) : ControllerBase
     [HttpPost("{id:int}/riattiva")]
     public Task<IActionResult> Riattiva(int id) => ImpostaAttivo(id, true);
 
-    // DELETE api/ubicazioni/1 -> solo se l'ubicazione non è mai stata usata (R6)
+    // DELETE api/ubicazioni/1 -> elimina l'ubicazione con giacenze e movimenti (CR 11/12, senza vincoli)
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Elimina(int id)
     {
@@ -97,15 +97,21 @@ public class UbicazioniController(GestionaleDbContext db) : ControllerBase
         if (ubicazione is null)
             return NotFound();
 
-        var haStorico =
-            await db.Giacenze.AnyAsync(g => g.IdUbicazione == id) ||
-            await db.Movimenti.AnyAsync(m => m.IdUbicazioneOrigine == id || m.IdUbicazioneDestinazione == id);
+        // Regola R6 sospesa dalla CR: si decide dopo la prova di Emanuele
+        // if (ubicazione.Attivo)
+        //     return Problem("Prima disattiva il furgone, poi potrai eliminarlo.", statusCode: StatusCodes.Status409Conflict);
 
-        if (haStorico)
-            return Problem("L'ubicazione ha uno storico: usa Disattiva.", statusCode: StatusCodes.Status409Conflict);
+        // Tutto o niente: se un passo fallisce, il database torna com'era
+        await using var transazione = await db.Database.BeginTransactionAsync();
 
-        db.Ubicazioni.Remove(ubicazione);
-        await db.SaveChangesAsync();
+        // Prima i figli, poi l'ubicazione (le chiavi esterne sono Restrict)
+        await db.Movimenti
+            .Where(m => m.IdUbicazioneOrigine == id || m.IdUbicazioneDestinazione == id)
+            .ExecuteDeleteAsync();
+        await db.Giacenze.Where(g => g.IdUbicazione == id).ExecuteDeleteAsync();
+        await db.Ubicazioni.Where(u => u.IdUbicazione == id).ExecuteDeleteAsync();
+
+        await transazione.CommitAsync();
         return NoContent();
     }
 

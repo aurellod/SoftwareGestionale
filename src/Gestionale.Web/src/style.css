@@ -1,0 +1,983 @@
+/* =========================================================
+   Gestionale Micieli Franceschina — stile dell'app (mobile first).
+   ========================================================= */
+
+/* ---------- 1. Colori e misure ---------- */
+:root {
+  --primario: #063e6d;
+  --primario-scuro: #042b4c; /* pulsante premuto */
+  --primario-tenue: #e3eef6; /* sfondi leggeri blu */
+  --accento: #c23930; /*da ordinare, elimina, errori */
+  --accento-tenue: #fbe9e7;
+  --fiamma: #e8891a;
+  --fiamma-tenue: #fdf0e1;
+  --fiamma-testo: #8a4b05;
+  --azzurro: #91d0d6; /* sfondo del logo */
+  --azzurro-tenue: #e6f5f6;
+  --link: #1d6f86;
+
+  --sfondo: #eef4f6; /* sfondo della pagina */
+  --superficie: #ffffff; /* schede e moduli */
+  --testo: #16212c;
+  --testo-tenue: #5b6b78;
+  --bordo: #d9e4e9;
+
+  --raggio: 12px;
+  --raggio-scheda: 16px;
+  --ombra: 0 1px 2px rgba(6, 62, 109, 0.06), 0 2px 8px rgba(6, 62, 109, 0.05);
+  --tocco: 48px; /* misura minima per il tocco */
+  --altezza-menu: 68px;
+}
+
+/* ---------- 2. Base ---------- */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--testo);
+  background: var(--sfondo);
+  -webkit-tap-highlight-color: transparent;
+}
+
+main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 16px 16px calc(var(--altezza-menu) + 32px);
+}
+
+h1 {
+  margin: 4px 0 16px;
+  font-size: 1.5rem;
+  line-height: 1.25;
+  color: var(--primario);
+}
+
+h2 {
+  margin: 28px 0 12px;
+  font-size: 1.1rem;
+  color: var(--primario);
+}
+
+a {
+  color: var(--link);
+}
+
+small,
+.nota {
+  color: var(--testo-tenue);
+  font-size: 0.85rem;
+}
+
+/* Contorno ben visibile quando si usa la tastiera */
+:focus-visible {
+  outline: 3px solid var(--azzurro);
+  outline-offset: 2px;
+}
+
+/* ---------- 3. Intestazione ---------- */
+.intestazione {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--bordo);
+  box-shadow: var(--ombra);
+}
+
+.intestazione img {
+  height: 40px;
+}
+
+.intestazione-testo {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.intestazione-testo small {
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.intestazione-testo strong {
+  font-size: 1.05rem;
+  color: var(--primario);
+}
+
+/* ---------- 4. Menu in basso ---------- */
+.menu {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  height: calc(var(--altezza-menu) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--superficie);
+  border-top: 1px solid var(--bordo);
+  box-shadow: 0 -2px 10px rgba(6, 62, 109, 0.06);
+}
+
+.menu ul {
+  display: flex;
+  max-width: 720px;
+  height: 100%;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.menu li {
+  flex: 1;
+}
+
+.menu a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 100%;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--testo-tenue);
+  text-decoration: none;
+}
+
+/* L'icona si colora sulla voce attiva */
+.menu a svg {
+  width: 52px;
+  height: 30px;
+  padding: 4px 14px;
+  border-radius: 15px;
+}
+
+.menu a.active {
+  color: var(--primario);
+}
+
+.menu a.active svg {
+  background: var(--azzurro-tenue);
+  color: var(--primario);
+}
+
+/* ---------- 5. Pulsanti ---------- */
+.pulsante {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--tocco);
+  padding: 0 18px;
+  border: 1px solid var(--bordo);
+  border-radius: var(--raggio);
+  background: var(--superficie);
+  color: var(--primario);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s, transform 0.1s;
+}
+
+.pulsante:active {
+  transform: scale(0.98);
+}
+
+.pulsante:disabled {
+  opacity: 0.55;
+  cursor: default;
+  transform: none;
+}
+
+.pulsante svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.pulsante-primario {
+  background: var(--primario);
+  border-color: var(--primario);
+  color: #ffffff;
+}
+
+.pulsante-primario:active {
+  background: var(--primario-scuro);
+}
+
+.pulsante-pericolo {
+  color: var(--accento);
+  border-color: var(--accento);
+}
+
+.pulsante-piccolo {
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 0.9rem;
+}
+
+.pulsante-blocco {
+  width: 100%;
+}
+
+/* Riga di pulsanti che va a capo se non c'è spazio */
+.azioni {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.azioni > .pulsante {
+  flex: 1 1 auto;
+}
+
+/* "‹ Furgoni": per tornare indietro */
+.indietro {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  margin-left: -6px;
+  padding-right: 8px;
+  font-weight: 600;
+  color: var(--link);
+  text-decoration: none;
+}
+
+.indietro svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* ---------- 6. Schede ed elenchi ---------- */
+.scheda {
+  margin: 12px 0;
+  padding: 16px;
+  background: var(--superficie);
+  border: 1px solid var(--bordo);
+  border-radius: var(--raggio-scheda);
+  box-shadow: var(--ombra);
+}
+
+.scheda > h2:first-child {
+  margin-top: 0;
+}
+
+.elenco {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Una riga dell'elenco: è una scheda con il contenuto a sinistra e il resto a destra */
+.riga {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 12px 14px;
+  background: var(--superficie);
+  border: 1px solid var(--bordo);
+  border-radius: var(--raggio-scheda);
+  box-shadow: var(--ombra);
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Riga che è tutta un link: mostra la freccia a destra */
+a.riga:active {
+  background: var(--primario-tenue);
+}
+
+.riga-corpo {
+  flex: 1;
+  min-width: 0;
+}
+
+.riga-titolo {
+  display: block;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* Il nome dell'articolo nelle schede è un link */
+a.riga-titolo {
+  color: var(--primario);
+  text-decoration: none;
+}
+
+.riga-sotto {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--testo-tenue);
+}
+
+.riga-valore {
+  text-align: right;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--primario);
+  white-space: nowrap;
+}
+
+.riga-valore small {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.riga-icona {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  color: var(--primario);
+}
+
+.riga-valore-allarme {
+  color: var(--accento);
+}
+
+.riga-freccia {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  color: var(--testo-tenue);
+}
+
+/* Riga con contenuto */
+.riga-colonna {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.riga-colonna .azioni {
+  margin: 4px 0 0;
+}
+
+.riga-alto {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.vuoto svg {
+  display: block;
+  width: 32px;
+  height: 32px;
+  margin: 0 auto 8px;
+  color: var(--link);
+}
+
+.vuoto {
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--testo-tenue);
+  background: var(--superficie);
+  border: 1px dashed var(--bordo);
+  border-radius: var(--raggio-scheda);
+}
+
+/* ---------- 7. Etichette di stato ---------- */
+.etichetta {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.etichetta-rossa {
+  background: var(--accento-tenue);
+  color: var(--accento);
+}
+
+.etichetta-arancio {
+  background: var(--fiamma-tenue);
+  color: var(--fiamma-testo);
+}
+
+.etichetta-grigia {
+  background: #eceff1;
+  color: var(--testo-tenue);
+}
+
+/* ---------- 8. Moduli ---------- */
+.modulo {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--testo-tenue);
+}
+
+.campo-in-linea {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  font-weight: 400;
+  color: var(--testo);
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  min-height: var(--tocco);
+  padding: 10px 12px;
+  border: 1px solid var(--bordo);
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--testo);
+  font: inherit;
+  font-size: 1rem;
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  width: 22px;
+  min-height: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--primario);
+  flex-shrink: 0;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--primario);
+  box-shadow: 0 0 0 3px var(--azzurro-tenue);
+}
+
+textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--testo-tenue);
+}
+
+/* Scelte grandi (tipo di movimento): una griglia di riquadri da toccare */
+.scelte {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.scelta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 76px;
+  padding: 10px 8px;
+  background: var(--superficie);
+  border: 2px solid var(--bordo);
+  border-radius: var(--raggio);
+  text-align: center;
+  font-weight: 600;
+  color: var(--testo);
+  cursor: pointer;
+}
+
+.scelta small {
+  font-weight: 400;
+  font-size: 0.75rem;
+}
+
+.scelta svg {
+  width: 24px;
+  height: 24px;
+  color: var(--primario);
+}
+
+.scelta input {
+  position: absolute;
+  opacity: 0;
+}
+
+.scelta:has(input:checked) {
+  border-color: var(--primario);
+  background: var(--primario-tenue);
+}
+
+.scelta:has(input:focus-visible) {
+  outline: 3px solid var(--azzurro);
+  outline-offset: 2px;
+}
+
+.info {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--azzurro-tenue);
+  color: var(--primario);
+  font-size: 0.95rem;
+}
+
+/* ---------- 9. Messaggi ---------- */
+.messaggio {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: var(--raggio);
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.messaggio svg {
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  flex-shrink: 0;
+}
+
+.messaggio-errore {
+  background: var(--accento-tenue);
+  color: #8f241d;
+}
+
+.messaggio-ok {
+  background: var(--azzurro-tenue);
+  color: var(--primario);
+}
+
+.caricamento {
+  padding: 24px 0;
+  text-align: center;
+  color: var(--testo-tenue);
+}
+
+/* ---------- 10. Filtri e ricerca ---------- */
+.filtri {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.filtri-date {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+}
+
+/* Su schermi più larghi (tablet, PC) i filtri stanno su due colonne */
+@media (min-width: 600px) {
+  .filtri {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+/* ---------- 11. Schermata di benvenuto ---------- */
+.benvenuto {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  background: var(--primario);
+  color: #ffffff;
+  animation: benvenuto-esce 0.4s ease-in 1.4s forwards;
+}
+
+.benvenuto-logo {
+  width: 112px;
+  height: 112px;
+  padding: 12px;
+  border-radius: 28px;
+  background: #ffffff;
+  animation: benvenuto-entra 0.5s ease-out both;
+}
+
+.benvenuto-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.benvenuto-saluto {
+  text-align: center;
+  animation: benvenuto-entra 0.5s ease-out 0.15s both;
+}
+
+.benvenuto-saluto span {
+  display: block;
+  font-size: 1.1rem;
+  opacity: 0.85;
+}
+
+.benvenuto-saluto strong {
+  display: block;
+  font-size: 2rem;
+}
+
+.benvenuto-azienda {
+  position: absolute;
+  bottom: calc(32px + env(safe-area-inset-bottom));
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+
+@keyframes benvenuto-entra {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes benvenuto-esce {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* Funzione riduci movimenti */
+@media (prefers-reduced-motion: reduce) {
+  .benvenuto,
+  .benvenuto-logo,
+  .benvenuto-saluto {
+    animation-duration: 0.01s;
+  }
+}
+
+/* ---------- 12. Percorsi guidati: home, scheda del pezzo, campo quantità, procedura ---------- */
+
+.intestazione-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Home: avviso "da ordinare" e tessere grandi delle azioni principali */
+.avviso {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0;
+  padding: 14px 16px;
+  border-radius: var(--raggio-scheda);
+  background: var(--accento-tenue);
+  color: #8f241d;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.avviso span {
+  flex: 1;
+}
+
+.avviso svg {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+.griglia-home {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.tessera {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 132px;
+  padding: 16px;
+  background: var(--superficie);
+  border: 1px solid var(--bordo);
+  border-radius: var(--raggio-scheda);
+  box-shadow: var(--ombra);
+  color: var(--testo);
+  text-decoration: none;
+}
+
+.tessera svg {
+  width: 30px;
+  height: 30px;
+  margin-bottom: 6px;
+  color: var(--primario);
+}
+
+.tessera strong {
+  font-size: 1.05rem;
+  color: var(--primario);
+}
+
+.tessera span {
+  font-size: 0.85rem;
+  color: var(--testo-tenue);
+}
+
+.tessera:active {
+  background: var(--primario-tenue);
+}
+
+/* L'azione più usata è evidenziata */
+.tessera-primaria {
+  background: var(--primario);
+  border-color: var(--primario);
+}
+
+.tessera-primaria svg,
+.tessera-primaria strong,
+.tessera-primaria span {
+  color: #ffffff;
+}
+
+.tessera-primaria:active {
+  background: var(--primario-scuro);
+}
+
+.scelte-unita {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.scelte-unita .scelta {
+  min-height: 60px;
+}
+
+/* Casella con un pulsante accanto (es. nuova categoria + Crea) */
+.campo-con-pulsante {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.scelte-colonna {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.scelte-colonna .scelta {
+  min-height: 56px;
+  flex-direction: row;
+  justify-content: space-between;
+  padding: 10px 16px;
+}
+
+/* Campo quantità: [ − ] [ numero ] [ + ] */
+.quantita {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 56px;
+  gap: 8px;
+}
+
+.quantita .pulsante {
+  min-height: 56px;
+  padding: 0;
+}
+
+.quantita .pulsante svg {
+  width: 24px;
+  height: 24px;
+}
+
+.quantita-valore {
+  position: relative;
+}
+
+.quantita-valore input {
+  min-height: 56px;
+  padding-right: 52px;
+  text-align: center;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--testo);
+}
+
+.quantita-unita {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  transform: translateY(-50%);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--testo-tenue);
+  pointer-events: none;
+}
+
+/* Tessere più basse per le azioni sul pezzo; spenta = non si può usare ora */
+.tessera-piccola {
+  min-height: 104px;
+}
+
+.tessera-spenta {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+/* Riepilogo del pezzo: la quantità in grande */
+.riepilogo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.riepilogo-numero {
+  font-size: 2.4rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--primario);
+}
+
+.riepilogo-numero small {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--testo-tenue);
+}
+
+/* Piccola riga sopra il titolo: "Usa materiale", "Passo 1 di 3"... */
+.sopratitolo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--link);
+}
+
+.sopratitolo svg {
+  width: 18px;
+  height: 18px;
+}
+
+.sopratitolo + h1 {
+  margin-top: 2px;
+}
+
+/* Esito di un'azione: conferma grande e pulsanti per proseguire */
+.esito {
+  text-align: center;
+}
+
+.esito .modulo {
+  margin-top: 20px;
+}
+
+.esito .messaggio {
+  text-align: left;
+}
+
+.esito-icona {
+  width: 64px;
+  height: 64px;
+  margin-top: 16px;
+  color: var(--link);
+}
+
+/* Barra dei passi della procedura guidata */
+.passi {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0 4px;
+}
+
+.passi span {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--bordo);
+}
+
+.passi span.fatto {
+  background: var(--primario);
+}
+
+/* ---------- 13. Finestra di conferma (popup) ---------- */
+.finestra {
+  width: min(420px, calc(100% - 32px));
+  padding: 24px 20px 8px;
+  border: none;
+  border-radius: var(--raggio-scheda);
+  background: var(--superficie);
+  color: var(--testo);
+  box-shadow: 0 12px 40px rgba(4, 43, 76, 0.3);
+}
+
+/* La pagina sotto il popup si scurisce */
+.finestra::backdrop {
+  background: rgba(4, 43, 76, 0.55);
+}
+
+.finestra h2 {
+  margin: 8px 0 12px;
+  text-align: center;
+}
+
+.finestra-icona {
+  display: block;
+  width: 40px;
+  height: 40px;
+  margin: 0 auto;
+  color: var(--accento);
+}
+
+.finestra-testo p,
+.finestra-testo ul {
+  margin: 0 0 10px;
+}
+
+.finestra-testo ul {
+  padding-left: 20px;
+}
+
+/* Nel popup il pulsante di conferma è pieno, per distinguerlo da Annulla */
+.finestra .pulsante-pericolo {
+  background: var(--accento);
+  color: #ffffff;
+}
