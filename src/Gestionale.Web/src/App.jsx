@@ -1,5 +1,6 @@
 import { History, House, Package, ShoppingCart, Truck } from 'lucide-react'
 import { Link, NavLink, Route, Routes } from 'react-router'
+import Benvenuto from './componenti/Benvenuto.jsx'
 import Articoli from './schermate/Articoli.jsx'
 import AzionePezzo from './schermate/AzionePezzo.jsx'
 import CaricaMateriale from './schermate/CaricaMateriale.jsx'
@@ -27,7 +28,8 @@ const VOCI_MENU = [
 function App() {
   return (
     <>
-      {/* Passo C: qui andrà la schermata di benvenuto, <Benvenuto /> */}
+      {/* Richiamo all'animazione di benvenuto */}
+      <Benvenuto />
 
       {/* Il logo riporta sempre alla home */}
       <header className="intestazione">

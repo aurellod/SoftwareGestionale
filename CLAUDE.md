@@ -56,7 +56,7 @@ src/Gestionale.Web/           frontend
   src/api.js                  getJson(url), invia(url, metodo, dati)
   src/hooks.js                useDati(url), useAzione()
   src/formato.js              numeri e date in italiano, leggiNumero/scriviNumero, quantitaIntera, descriviMovimento
-  src/componenti/             Messaggi (Errore, Conferma, Caricamento), Indietro, IconaMovimento, CampoQuantita, FinestraConferma
+  src/componenti/             Messaggi (Errore, Conferma, Caricamento), Indietro, IconaMovimento, CampoQuantita, FinestraConferma, Benvenuto
   src/schermate/              una schermata per file
 media/                        originali dell'azienda (logo)
 ```
@@ -211,7 +211,7 @@ Menu in basso: **Home, Furgoni, Da ordinare, Storico, Articoli**.
 - **Frontend:** `npm run lint` senza avvisi e `npm run build` senza errori.
 - **Prova nel browser:**
   - con l'API vera quando è possibile;
-  - l'ultima prova (11 dicembre 2026) ha tre giri: percorsi guidati, 25 controlli; gestione, 14 controlli; eliminazioni e popup, 28 controlli. Tutti superati;
+  - l'ultima prova (14 dicembre 2026) ha quattro giri: percorsi guidati, 25 controlli; gestione, 14 controlli; eliminazioni e popup, 28 controlli; benvenuto, 4 controlli. Tutti superati;
   - altrimenti con un'API finta che riproduce le regole dei controller, provata con Playwright. Così sono stati verificati i sotto-passi 4.5–4.8: 34 controlli su tutte le schermate, nessun errore JavaScript.
   - Dopo una prova con l'API finta va **sempre fatta anche una prova a mano con l'API vera**.
 - **Backend:** compilazione e richieste del file `.http`.
@@ -229,13 +229,14 @@ Menu in basso: **Home, Furgoni, Da ordinare, Storico, Articoli**.
 | 8 dic 2026 | Prima schermata (furgoni e giacenze). `.gitattributes`. Filtro R6 in `GiacenzeController` (niente articoli né ubicazioni disattivati) |
 | 10 dic 2026 | Navigazione con React Router 8, lista "Da ordinare" (commit "Avanzamento sviluppo schermate e comportamento"). Poi sotto-passi 4.5–4.8 scritti da Claude e provati: movimenti, storico, catalogo, categorie, furgoni, soglie, `hooks.js`, `formato.js` |
 | 11 dic 2026 | Nome "Gestionale Micieli Franceschina". Design con i colori del logo (`style.css`, icone, menu in basso). Su richiesta di Daniel l'app diventa guidata: home, percorsi Usa/Carica/Nuovo articolo, scheda del pezzo, campo quantità con − e + (risolto 8 → 8,98). Tolto il modulo Movimento generico |
-| 11 dic 2026 (sera) | Istruzioni per svuotare il database `dev` e provare sul PC. Eliminazione dei furgoni disattivati e delle categorie con articoli (tutto in transazione), popup `FinestraConferma` al posto di `window.confirm`. Manifest e icone quadrate del logo per la schermata Home del telefono. CR: articoli, categorie e furgoni eliminabili in qualsiasi momento (regole precedenti commentate) |
+| 11 dic 2026 (sera) | Istruzioni per svuotare il database `dev` e provare sul PC. Eliminazione dei furgoni disattivati e delle categorie con articoli (tutto in transazione), popup `FinestraConferma` al posto di `window.confirm`. Manifest e icone quadrate del logo per la schermata Home del telefono. CR: articoli, categorie e furgoni eliminabili in qualsiasi momento (regole precedenti commentate). Commit "Sviluppo frontend, flusso di lavoro webapp e grafica." |
+| 14 dic 2026 | Schermata di benvenuto `componenti/Benvenuto.jsx` (stato + `useEffect` con timer di 1,9 s, animazione nel CSS), scritta da Claude su richiesta di Daniel. Passo 4 completo |
 
 ## Stato e prossimi passi
 
 1. **Prova di Emanuele** con l'API vera e sul telefono. Dopo, Daniel decide se tenere l'eliminazione senza vincoli o ripristinare le regole commentate (`CR 11/12`).
-2. **Passo C, di Daniel:** la schermata di benvenuto, `componenti/Benvenuto.jsx`, con `useEffect` e un timer di circa 1,9 secondi. Lo stile è già nella sezione 11 di `style.css`; in `App.jsx` c'è il commento dove va messa.
-3. **Commit** del lavoro dal 10 dicembre in poi.
+2. **Commit** della schermata di benvenuto.
+3. Ordine consigliato: **passo 6 prima delle notifiche push**, che sul telefono funzionano solo con HTTPS (e solo con HTTPS l'icona sulla Home diventa un'app vera).
 4. **Passo 5:**
    - PWA installabile: manifest e icone fatti (11 dic); manca il service worker. L'installazione vera (senza barra del browser e senza il badge di Chrome sull'icona) richiede HTTPS, quindi arriva con la messa online;
    - notifiche push: tabella `push_subscription` e nuova migrazione, chiavi VAPID, invio dall'API quando `AggiornaStato` restituisce `true`.
