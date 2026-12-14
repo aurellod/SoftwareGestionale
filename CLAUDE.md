@@ -273,7 +273,11 @@ Menu in basso: **Home, Furgoni, Da ordinare, Storico, Articoli**.
 5. **Passo 6:**
    - login fatto (14 dic), acceso online da `appsettings.json`: decidere alla messa online se tenerlo (consigliato: senza, chiunque trovi l'indirizzo può vedere ed eliminare i dati) e quanto far durare la sessione;
    - preparazione fatta (punto 0): file statici, fallback, Data Protection, Dockerfile;
-   - da fare: scelta del provider (UE, Docker, costo basso), ruolo e database su `production` con le migrazioni, variabili d'ambiente (`ConnectionStrings__Gestionale` con host `-pooler`, `PrimoUtente__Nome`, `PrimoUtente__Password`), backup (`pg_dump` giornaliero oppure piano Neon Launch). Il dominio non è legato al sito dell'azienda: indirizzo del provider o dominio proprio.
+   - **provider scelto (14 dic): Koyeb, istanza gratuita, senza carta** (512 MB, 0,1 vCPU, Francoforte; si spegne dopo 1 ora senza traffico e si riaccende alla richiesta successiva). Scelta in prova: se dà problemi (avvio lento, limiti) si cambia, alternative valutate Google Cloud Run e Azure Container Apps (gratis con carta), Render Starter (7 $/mese). Per l'avvio con poca CPU il `Dockerfile` pubblica con ReadyToRun (`-r linux-x64`);
+   - Koyeb: Web Service da GitHub (`aurellod/SoftwareGestionale`, branch `main`, ogni push su `main` rilancia il deploy), builder Dockerfile, istanza Free a Francoforte, porta 8080 HTTP su `/`, health check TCP con grace period ampio (120 s), segreti Koyeb richiamati nelle variabili con `{{ secret.NOME }}`;
+   - variabili d'ambiente: `ConnectionStrings__Gestionale` (branch `production`, ruolo `gestionale_app`, database `gestionale`, host con `-pooler`, formato chiave=valore di Npgsql), `PrimoUtente__Nome`, `PrimoUtente__Password` (da togliere dopo il primo avvio riuscito);
+   - database `production`: ruolo `gestionale_app` e database `gestionale` da creare su Neon; migrazioni applicate dal PC con la connessione diretta, senza salvarla: `$cs = Read-Host` e `dotnet ef database update --project src/Gestionale.Api --connection $cs`;
+   - da fare dopo: backup (`pg_dump` giornaliero oppure piano Neon Launch). Il dominio non è legato al sito dell'azienda: per ora l'indirizzo `*.koyeb.app`.
 6. **Passo 7:** i tre documenti finali.
    - documento funzionale generale;
    - documento funzionale delle entità e delle loro correlazioni;
