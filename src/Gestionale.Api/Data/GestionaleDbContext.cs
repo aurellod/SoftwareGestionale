@@ -1,9 +1,12 @@
 using Gestionale.Api.Entities;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace Gestionale.Api.Data;
 
-public class GestionaleDbContext(DbContextOptions<GestionaleDbContext> options) : DbContext(options)
+// IDataProtectionKeyContext: qui si salvano anche le chiavi del cookie di accesso (Program.cs)
+public class GestionaleDbContext(DbContextOptions<GestionaleDbContext> options)
+    : DbContext(options), IDataProtectionKeyContext
 {
     // Una DbSet per tabella: da qui partono le query (es. db.Articoli.Where(...))
     public DbSet<Categoria> Categorie => Set<Categoria>();
@@ -12,6 +15,7 @@ public class GestionaleDbContext(DbContextOptions<GestionaleDbContext> options) 
     public DbSet<Giacenza> Giacenze => Set<Giacenza>();
     public DbSet<Movimento> Movimenti => Set<Movimento>();
     public DbSet<Utente> Utenti => Set<Utente>();
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -2,6 +2,7 @@ using Gestionale.Api.Data;
 using Gestionale.Api.Servizi;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
@@ -47,6 +48,12 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         };
     });
 
+// Chiavi che cifrano il cookie di accesso: salvate nel database, così la sessione resta valida
+// anche quando il provider riavvia o aggiorna l'app (altrimenti si perderebbero a ogni riavvio)
+builder.Services.AddDataProtection()
+    .SetApplicationName("Gestionale")
+    .PersistKeysToDbContext<GestionaleDbContext>();
+
 // Con il login acceso tutte le API richiedono l'accesso, tranne quelle segnate con [AllowAnonymous]
 builder.Services.AddAuthorization(opzioni =>
 {
@@ -88,8 +95,31 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// Online l'API serve anche l'app: i file costruiti da Vite stanno in wwwroot (vedi Dockerfile).
+// index.html non va in cache, così dopo un aggiornamento arriva subito quello nuovo;
+// i file di /assets sì, perché hanno nel nome un codice che cambia a ogni versione.
+var fileApp = new StaticFileOptions
+{
+    OnPrepareResponse = contesto =>
+        contesto.Context.Response.Headers.CacheControl =
+            contesto.Context.Request.Path.StartsWithSegments("/assets")
+                ? "public, max-age=31536000, immutable"
+                : "no-cache"
+};
+app.UseDefaultFiles();
+app.UseStaticFiles(fileApp);
+
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
 app.MapControllers();
+
+// Indirizzi /api che non esistono: 404, non la pagina dell'app
+app.MapFallback("/api/{**resto}", () => Results.NotFound());
+
+// Ogni altro indirizzo (es. /furgoni/3) è una schermata dell'app: risponde index.html,
+// anche senza accesso, perché è l'app stessa a mostrare la schermata di login
+app.MapFallbackToFile("index.html", fileApp).AllowAnonymous();
+
 app.Run();

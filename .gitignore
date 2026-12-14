@@ -39,6 +39,8 @@ bld/
 .vs/
 # Uncomment if you have tasks that create the project's static files in wwwroot
 #wwwroot/
+# File dell'app costruiti da Vite: li mette il Dockerfile (o una prova locale), non vanno su Git
+src/Gestionale.Api/wwwroot/
 
 # Visual Studio 2017 auto generated files
 Generated\ Files/

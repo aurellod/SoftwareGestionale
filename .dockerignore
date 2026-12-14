@@ -1,0 +1,14 @@
+# Cosa NON entra nella costruzione dell'immagine
+.git
+.vs
+.vscode
+.config
+media
+*.pdf
+CLAUDE.md
+**/bin
+**/obj
+**/node_modules
+**/dist
+**/*.user
+src/Gestionale.Api/wwwroot

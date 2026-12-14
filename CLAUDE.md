@@ -32,6 +32,8 @@ Versioni da rispettare:
 ```
 .config/dotnet-tools.json     dotnet-ef 10.0.10
 .gitattributes                * text=auto (Git salva LF; su Windows i file sono CRLF)
+.dockerignore                 cosa non entra nell'immagine (bin, obj, node_modules, dist, media...)
+Dockerfile                    immagine unica: Node costruisce l'app, .NET pubblica l'API, l'app va in wwwroot
 Gestionale.slnx
 documentoFunzionale.pdf
 src/Gestionale.Api/           backend
@@ -87,6 +89,17 @@ dotnet ef database update --project src/Gestionale.Api
 # Solo con il login acceso: utente creato al primo avvio se la tabella è vuota (password scritta da Daniel, mai in chat né in un file)
 dotnet user-secrets set "PrimoUtente:Nome" "Emanuele" --project src/Gestionale.Api
 dotnet user-secrets set "PrimoUtente:Password" "<password>" --project src/Gestionale.Api
+```
+
+```powershell
+# Prova "come online" senza Docker: l'API serve anche l'app su http://localhost:5165
+cd src\Gestionale.Web; npm run build; cd ..\..
+Copy-Item -Recurse src\Gestionale.Web\dist src\Gestionale.Api\wwwroot   # wwwroot è in .gitignore
+dotnet run --project src/Gestionale.Api --launch-profile http
+Remove-Item -Recurse src\Gestionale.Api\wwwroot                            # a prova finita
+
+# Con Docker Desktop (facoltativo), dalla cartella principale
+docker build -t gestionale .
 ```
 
 Problemi già incontrati:
@@ -242,21 +255,25 @@ Menu in basso: **Home, Furgoni, Da ordinare, Storico, Articoli**.
 | 11 dic 2026 | Nome "Gestionale Micieli Franceschina". Design con i colori del logo (`style.css`, icone, menu in basso). Su richiesta di Daniel l'app diventa guidata: home, percorsi Usa/Carica/Nuovo articolo, scheda del pezzo, campo quantità con − e + (risolto 8 → 8,98). Tolto il modulo Movimento generico |
 | 11 dic 2026 (sera) | Istruzioni per svuotare il database `dev` e provare sul PC. Eliminazione dei furgoni disattivati e delle categorie con articoli (tutto in transazione), popup `FinestraConferma` al posto di `window.confirm`. Manifest e icone quadrate del logo per la schermata Home del telefono. CR: articoli, categorie e furgoni eliminabili in qualsiasi momento (regole precedenti commentate). Commit "Sviluppo frontend, flusso di lavoro webapp e grafica." |
 | 14 dic 2026 | Schermata di benvenuto `componenti/Benvenuto.jsx` (stato + `useEffect` con timer, animazione nel CSS), scritta da Claude su richiesta di Daniel; Daniel porta il timer a 1,8 s. Commit "Schermata di benvenuto". Passo 4 completo |
-| 14 dic 2026 (sera) | Login scritto da Claude: entità `Utente`, `AccessoController` (entra, esci, io), cookie di sessione, tutte le API protette, limite di 5 tentativi al minuto, primo utente dai segreti. Frontend: schermata `Accesso`, `sessione.js`, nome dell'utente dall'account, Esci nella home. Migrazione `AggiuntaUtente` da creare e applicare da Daniel. Poi, su richiesta di Daniel, login spento in sviluppo e acceso online con l'interruttore `Accesso:Attivo` |
+| 14 dic 2026 (sera) | Login scritto da Claude: entità `Utente`, `AccessoController` (entra, esci, io), cookie di sessione, tutte le API protette, limite di 5 tentativi al minuto, primo utente dai segreti. Frontend: schermata `Accesso`, `sessione.js`, nome dell'utente dall'account, Esci nella home. Migrazione `AggiuntaUtente` da creare e applicare da Daniel. Poi, su richiesta di Daniel, login spento in sviluppo e acceso online con l'interruttore `Accesso:Attivo` (commit "Schermata di login attivabile"). Poi preparazione per la messa online: file statici e fallback in `Program.cs`, chiavi Data Protection nel database, `Dockerfile` e `.dockerignore` |
 
 ## Stato e prossimi passi
 
+0. **Preparazione per la messa online (14 dic, scritta da Claude):**
+   - `Program.cs`: l'API serve i file di `wwwroot` (`UseDefaultFiles`, `UseStaticFiles` con `index.html` senza cache e `/assets` in cache per un anno), `/api/...` sconosciuti → 404, ogni altro indirizzo → `index.html` con `MapFallbackToFile(...).AllowAnonymous()` (anche col login acceso: la schermata di accesso è nell'app);
+   - Data Protection con le chiavi nel database (`PersistKeysToDbContext`, pacchetto `Microsoft.AspNetCore.DataProtection.EntityFrameworkCore` 10.0.10, tabella `data_protection_keys`): così il cookie di accesso resta valido anche quando il provider riavvia l'app. Migrazione `ChiaviAccesso` da creare e applicare da Daniel;
+   - `Dockerfile` in tre fasi (node:26-alpine, dotnet/sdk:10.0, dotnet/aspnet:10.0), porta 8080, `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` (l'API vede l'https del proxy del provider), utente senza privilegi;
+   - provato qui solo il frontend costruito, servito come farà l'API (cache, indirizzi diretti, manifest): il C# e il Dockerfile li verifica Daniel.
 1. **Prova di Emanuele** con l'API vera e sul telefono. Dopo, Daniel decide se tenere l'eliminazione senza vincoli o ripristinare le regole commentate (`CR 11/12`).
-2. **Login:** in sviluppo è spento. Daniel crea e applica la migrazione `AggiuntaUtente` su `dev` (la tabella resta vuota), prova e fa il commit. I segreti `PrimoUtente` servono solo per provare il login acceso.
+2. **Login:** in sviluppo è spento; migrazione `AggiuntaUtente` applicata su `dev` (commit "Schermata di login attivabile"). I segreti `PrimoUtente` servono solo per provare il login acceso.
 3. Ordine consigliato: **passo 6 prima delle notifiche push**, che sul telefono funzionano solo con HTTPS (e solo con HTTPS l'icona sulla Home diventa un'app vera).
 4. **Passo 5:**
    - PWA installabile: manifest e icone fatti (11 dic); manca il service worker. L'installazione vera (senza barra del browser e senza il badge di Chrome sull'icona) richiede HTTPS, quindi arriva con la messa online;
    - notifiche push: tabella `push_subscription` e nuova migrazione, chiavi VAPID, invio dall'API quando `AggiornaStato` restituisce `true`.
 5. **Passo 6:**
-   - login fatto (14 dic), acceso online da `appsettings.json`: decidere alla messa online se tenerlo (consigliato: senza, chiunque trovi l'indirizzo può vedere ed eliminare i dati) e quanto far durare la sessione; online la sessione richiede HTTPS (cookie Secure) e gli header inoltrati dal proxy del provider (`UseForwardedHeaders`);
-   - `MapFallbackToFile("index.html")` e i file statici dovranno essere accessibili senza login (la fallback policy protegge tutto il resto);
-   - backup: `pg_dump` giornaliero oppure piano Neon Launch;
-   - messa online: Dockerfile, provider, ruolo e database su `production`, migrazioni, `MapFallbackToFile("index.html")`, file statici in `wwwroot`. Il dominio non è legato al sito dell'azienda: indirizzo del provider o dominio proprio.
+   - login fatto (14 dic), acceso online da `appsettings.json`: decidere alla messa online se tenerlo (consigliato: senza, chiunque trovi l'indirizzo può vedere ed eliminare i dati) e quanto far durare la sessione;
+   - preparazione fatta (punto 0): file statici, fallback, Data Protection, Dockerfile;
+   - da fare: scelta del provider (UE, Docker, costo basso), ruolo e database su `production` con le migrazioni, variabili d'ambiente (`ConnectionStrings__Gestionale` con host `-pooler`, `PrimoUtente__Nome`, `PrimoUtente__Password`), backup (`pg_dump` giornaliero oppure piano Neon Launch). Il dominio non è legato al sito dell'azienda: indirizzo del provider o dominio proprio.
 6. **Passo 7:** i tre documenti finali.
    - documento funzionale generale;
    - documento funzionale delle entità e delle loro correlazioni;
