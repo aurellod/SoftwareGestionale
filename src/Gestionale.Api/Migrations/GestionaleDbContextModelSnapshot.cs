@@ -249,6 +249,37 @@ namespace Gestionale.Api.Migrations
                     b.ToTable("ubicazione", (string)null);
                 });
 
+            modelBuilder.Entity("Gestionale.Api.Entities.Utente", b =>
+                {
+                    b.Property<int>("IdUtente")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id_utente");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("IdUtente"));
+
+                    b.Property<string>("NomeUtente")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("nome_utente");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("password_hash");
+
+                    b.HasKey("IdUtente")
+                        .HasName("pk_utente");
+
+                    b.HasIndex("NomeUtente")
+                        .IsUnique()
+                        .HasDatabaseName("ix_utente_nome_utente");
+
+                    b.ToTable("utente", (string)null);
+                });
+
             modelBuilder.Entity("Gestionale.Api.Entities.Articolo", b =>
                 {
                     b.HasOne("Gestionale.Api.Entities.Categoria", "Categoria")

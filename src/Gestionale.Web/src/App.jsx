@@ -1,6 +1,8 @@
 import { History, House, Package, ShoppingCart, Truck } from 'lucide-react'
 import { Link, NavLink, Route, Routes } from 'react-router'
 import Benvenuto from './componenti/Benvenuto.jsx'
+import { Errore } from './componenti/Messaggi.jsx'
+import Accesso from './schermate/Accesso.jsx'
 import Articoli from './schermate/Articoli.jsx'
 import AzionePezzo from './schermate/AzionePezzo.jsx'
 import CaricaMateriale from './schermate/CaricaMateriale.jsx'
@@ -14,6 +16,7 @@ import NuovoArticolo from './schermate/NuovoArticolo.jsx'
 import Pezzo from './schermate/Pezzo.jsx'
 import SchedaArticolo from './schermate/SchedaArticolo.jsx'
 import Storico from './schermate/Storico.jsx'
+import { SessioneContext, useStatoSessione } from './sessione.js'
 
 // Le voci del menu in basso: indirizzo, testo e icona.
 // fine: la voce si accende solo sull'indirizzo esatto (Home "/" altrimenti sarebbe sempre accesa)
@@ -26,10 +29,29 @@ const VOCI_MENU = [
 ]
 
 function App() {
+  const sessione = useStatoSessione()
+
+  // Mentre chiede all'API chi è collegato non mostra niente (dura un attimo)
+  if (sessione.stato === 'verifica') return null
+
+  if (sessione.stato === 'errore') {
+    return (
+      <main>
+        <Errore>{sessione.errore}</Errore>
+        <button type="button" className="pulsante pulsante-primario pulsante-blocco" onClick={sessione.riprova}>
+          Riprova
+        </button>
+      </main>
+    )
+  }
+
+  if (sessione.stato === 'fuori') return <Accesso onEntrato={sessione.entrato} />
+
   return (
-    <>
-      {/* Richiamo all'animazione di benvenuto */}
-      <Benvenuto />
+    // Da qui in giù ogni schermata può leggere l'utente con useSessione()
+    <SessioneContext value={sessione}>
+      {/* Richiamo all'animazione di benvenuto (all'apertura o dopo l'accesso) */}
+      <Benvenuto nome={sessione.utente.nomeUtente} />
 
       {/* Il logo riporta sempre alla home */}
       <header className="intestazione">
@@ -78,7 +100,7 @@ function App() {
           ))}
         </ul>
       </nav>
-    </>
+    </SessioneContext>
   )
 }
 

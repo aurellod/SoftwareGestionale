@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { NOME_AZIENDA, NOME_UTENTE } from '../config.js'
+import { NOME_AZIENDA } from '../config.js'
 
 const DURATA_MS = 1800
 
-function Benvenuto() {
+// nome: il nome dell'utente collegato
+function Benvenuto({ nome }) {
   const [visibile, setVisibile] = useState(true)
 
   useEffect(() => {
@@ -21,7 +22,7 @@ function Benvenuto() {
       </div>
       <p className="benvenuto-saluto">
         <span>Benvenuto,</span>
-        <strong>{NOME_UTENTE}</strong>
+        <strong>{nome}</strong>
       </p>
       <p className="benvenuto-azienda">{NOME_AZIENDA}</p>
     </div>

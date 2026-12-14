@@ -1,4 +1,19 @@
+# In sviluppo il login è spento (appsettings.Development.json): le richieste funzionano senza accesso.
+# Con il login acceso le API richiedono il cookie di sessione: esegui prima "Accesso" (se l'editor conserva i cookie).
+# MAI salvare la password in questo file: il repository è pubblico.
 @host = http://localhost:5165
+
+### Accesso: crea il cookie di sessione (scrivi la password, esegui, poi cancellala)
+POST {{host}}/api/accesso/entra
+Content-Type: application/json
+
+{
+  "nomeUtente": "Emanuele",
+  "password": ""
+}
+
+### Chi è collegato (401 se nessuno)
+GET {{host}}/api/accesso/io
 
 ### Elenco categorie
 GET {{host}}/api/categorie

@@ -11,6 +11,7 @@ public class GestionaleDbContext(DbContextOptions<GestionaleDbContext> options) 
     public DbSet<Ubicazione> Ubicazioni => Set<Ubicazione>();
     public DbSet<Giacenza> Giacenze => Set<Giacenza>();
     public DbSet<Movimento> Movimenti => Set<Movimento>();
+    public DbSet<Utente> Utenti => Set<Utente>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

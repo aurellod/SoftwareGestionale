@@ -1,7 +1,11 @@
+import { SESSIONE_SCADUTA } from './sessione.js'
+
 // Se la risposta è un errore, lancia un'eccezione con il messaggio dell'API.
 // - Errori delle regole (Problem di ASP.NET): il messaggio è nel campo "detail".
 // - Errori di validazione dei DTO (400 automatico di [ApiController]): i messaggi sono in "errors".
+// - 401: sessione scaduta o mai aperta, App torna alla schermata di accesso.
 async function controlla(risposta) {
+  if (risposta.status === 401) window.dispatchEvent(new Event(SESSIONE_SCADUTA))
   if (!risposta.ok) {
     const problema = await risposta.json().catch(() => null)
     const validazione = problema?.errors ? Object.values(problema.errors).flat().join(' ') : null

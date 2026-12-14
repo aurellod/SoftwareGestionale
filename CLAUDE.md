@@ -6,7 +6,7 @@ Rispondi sempre in **italiano**. Lo sviluppatore è **Daniel**: sviluppa il prog
 
 App gestionale per il titolare di un'azienda di **termoidraulica**. Tiene il conto di ricambi e materiale presenti su ogni **furgone** di assistenza e lo avvisa quando un articolo scende alla **soglia minima**, così può riordinarlo dai fornitori.
 
-- **Un solo utente**, il titolare, che la usa **dal telefono Android** come app web installabile (PWA). Il suo nome è in `src/Gestionale.Web/src/config.js`.
+- **Un solo utente**, il titolare, che la usa **dal telefono Android** come app web installabile (PWA). Login con nome utente e password (tabella `utente`), **acceso solo online**: in sviluppo è spento (`Accesso:Attivo` in `appsettings.Development.json`) e il nome arriva da `Accesso:NomeUtente`.
 - **Deve essere guidata**: si parte da quello che si vuole fare (home) e ogni schermata fa una sola domanda.
 - **2 furgoni**, nessun magazzino, nessun fornitore da gestire.
 - Tutto **in cloud**: niente database in locale, nemmeno in sviluppo. Server in UE, login, backup giornalieri.
@@ -35,13 +35,14 @@ Versioni da rispettare:
 Gestionale.slnx
 documentoFunzionale.pdf
 src/Gestionale.Api/           backend
-  Entities/                   Categoria, Articolo, Ubicazione, Giacenza, Movimento, Enum.cs
+  Entities/                   Categoria, Articolo, Ubicazione, Giacenza, Movimento, Utente, Enum.cs
   Data/GestionaleDbContext.cs
   Data/Configurations/        un file di configurazione EF per entità (chiavi e relazioni esplicite)
   Migrations/                 20261125185247_CreazioneIniziale (applicata sul branch dev)
   Dtos/                       un file per risorsa: XxxDto (risposta) + XxxRequest (richiesta)
-  Controllers/                Categorie, Ubicazioni, Articoli, Giacenze, Movimenti
+  Controllers/                Accesso, Categorie, Ubicazioni, Articoli, Giacenze, Movimenti
   Servizi/RegoleRiordino.cs   regola R4
+  Servizi/PrimoUtente.cs      all'avvio crea l'utente se manca (nome e password dalla configurazione)
   Gestionale.Api.http         richieste di prova manuali (host http://localhost:5165)
 src/Gestionale.Web/           frontend
   index.html                  titolo, colore della barra di Android, favicon, manifest, apple-touch-icon
@@ -51,9 +52,10 @@ src/Gestionale.Web/           frontend
   public/icone/               icone quadrate su fondo bianco: 192, 512, maskable 512 (logo nel cerchio centrale), apple-touch 180
   src/main.jsx                avvio (StrictMode + BrowserRouter) e import di style.css
   src/App.jsx                 intestazione (il logo porta alla home), percorsi, menu in basso
-  src/config.js               nome dell'app, dell'azienda e dell'utente
+  src/config.js               nome dell'app e dell'azienda
+  src/sessione.js             sessione: useStatoSessione() (solo App), useSessione() nelle schermate
   src/style.css               tutto lo stile, 12 sezioni numerate (variabili dei colori nella 1)
-  src/api.js                  getJson(url), invia(url, metodo, dati)
+  src/api.js                  getJson(url), invia(url, metodo, dati); su 401 avvisa la sessione
   src/hooks.js                useDati(url), useAzione()
   src/formato.js              numeri e date in italiano, leggiNumero/scriviNumero, quantitaIntera, descriviMovimento
   src/componenti/             Messaggi (Errore, Conferma, Caricamento), Indietro, IconaMovimento, CampoQuantita, FinestraConferma, Benvenuto
@@ -81,6 +83,10 @@ npm run build          # file statici in dist/
 dotnet tool restore
 dotnet ef migrations add NomeMigrazione --project src/Gestionale.Api
 dotnet ef database update --project src/Gestionale.Api
+
+# Solo con il login acceso: utente creato al primo avvio se la tabella è vuota (password scritta da Daniel, mai in chat né in un file)
+dotnet user-secrets set "PrimoUtente:Nome" "Emanuele" --project src/Gestionale.Api
+dotnet user-secrets set "PrimoUtente:Password" "<password>" --project src/Gestionale.Api
 ```
 
 Problemi già incontrati:
@@ -100,6 +106,8 @@ Problemi già incontrati:
   - In sviluppo stanno in `dotnet user-secrets`, chiave `ConnectionStrings:Gestionale`.
   - In produzione stanno nelle variabili d'ambiente.
   - Se una stringa di connessione finisce in chat o in un file, va considerata compromessa: password da rigenerare su Neon (Roles → Reset password).
+- **Login (`Accesso:Attivo`):** `true` in `appsettings.json` (online), `false` in `appsettings.Development.json` (sviluppo, richiesta di Daniel del 14/12: in locale non serve). Con il login spento non c'è fallback policy, `GET /accesso/io` risponde sempre con `Accesso:NomeUtente` e `accessoAttivo: false`, l'app non mostra né l'accesso né Esci.
+- **Utente:** con il login acceso, creato all'avvio da `Servizi/PrimoUtente.cs` se la tabella `utente` è vuota, con `PrimoUtente:Nome` e `PrimoUtente:Password` (user-secrets in sviluppo, variabili d'ambiente `PrimoUtente__Nome` e `PrimoUtente__Password` online). La password è salvata come hash (`PasswordHasher` di ASP.NET Identity), almeno 8 caratteri. Per cambiarla: cancellare la riga in `utente` (DBeaver), cambiare il segreto e riavviare.
 - **Senza la stringa di connessione l'API non parte.** In un ambiente senza i segreti di Daniel, il frontend si prova con un'API finta (vedi "Verifiche").
 
 ## Convenzioni di nomenclatura
@@ -162,8 +170,11 @@ Problemi già incontrati:
 
 ## API (tutte sotto `/api`, JSON in camelCase, enum come stringhe)
 
+**Con il login acceso (online) tutte le API richiedono l'accesso** (fallback policy in `Program.cs`): senza il cookie `gestionale_sessione` rispondono 401. Fanno eccezione `entra`, `esci` e `io`. In sviluppo il login è spento.
+
 | Risorsa | Endpoint |
 |---|---|
+| Accesso | `POST /accesso/entra` (`{nomeUtente, password}`, crea il cookie: HttpOnly, SameSite=Strict, Secure online, 30 giorni rinnovati a ogni uso; 401 se sbagliati; al massimo 5 tentativi al minuto, poi 429), `POST /accesso/esci`, `GET /accesso/io` (`{nomeUtente, accessoAttivo}`; 401 se il login è acceso e nessuno è collegato) |
 | Categorie | `GET /categorie`, `GET /categorie/{id}`, `POST`, `PUT /{id}`, `DELETE /{id}` (elimina anche articoli, giacenze e movimenti) |
 | Ubicazioni | `GET /ubicazioni?includiDisattivate=`, `GET /{id}`, `POST`, `PUT /{id}`, `POST /{id}/disattiva`, `POST /{id}/riattiva`, `DELETE /{id}` (elimina anche giacenze e movimenti) |
 | Articoli | `GET /articoli?idCategoria=&cerca=&includiDisattivati=` (con `quantitaTotale`), `GET /{id}`, `POST`, `PUT /{id}`, `POST /{id}/disattiva`, `POST /{id}/riattiva`, `DELETE /{id}` (elimina anche giacenze e movimenti) |
@@ -211,7 +222,7 @@ Menu in basso: **Home, Furgoni, Da ordinare, Storico, Articoli**.
 - **Frontend:** `npm run lint` senza avvisi e `npm run build` senza errori.
 - **Prova nel browser:**
   - con l'API vera quando è possibile;
-  - l'ultima prova (14 dicembre 2026) ha quattro giri: percorsi guidati, 25 controlli; gestione, 14 controlli; eliminazioni e popup, 28 controlli; benvenuto, 4 controlli. Tutti superati;
+  - l'ultima prova (14 dicembre 2026, sera) ha cinque giri: accesso, 13 controlli; percorsi guidati, 25; gestione, 14; eliminazioni e popup, 28; benvenuto, 4. Tutti superati. L'API finta ha l'utente Emanuele con password di prova e richiede la sessione come quella vera;
   - altrimenti con un'API finta che riproduce le regole dei controller, provata con Playwright. Così sono stati verificati i sotto-passi 4.5–4.8: 34 controlli su tutte le schermate, nessun errore JavaScript.
   - Dopo una prova con l'API finta va **sempre fatta anche una prova a mano con l'API vera**.
 - **Backend:** compilazione e richieste del file `.http`.
@@ -230,18 +241,20 @@ Menu in basso: **Home, Furgoni, Da ordinare, Storico, Articoli**.
 | 10 dic 2026 | Navigazione con React Router 8, lista "Da ordinare" (commit "Avanzamento sviluppo schermate e comportamento"). Poi sotto-passi 4.5–4.8 scritti da Claude e provati: movimenti, storico, catalogo, categorie, furgoni, soglie, `hooks.js`, `formato.js` |
 | 11 dic 2026 | Nome "Gestionale Micieli Franceschina". Design con i colori del logo (`style.css`, icone, menu in basso). Su richiesta di Daniel l'app diventa guidata: home, percorsi Usa/Carica/Nuovo articolo, scheda del pezzo, campo quantità con − e + (risolto 8 → 8,98). Tolto il modulo Movimento generico |
 | 11 dic 2026 (sera) | Istruzioni per svuotare il database `dev` e provare sul PC. Eliminazione dei furgoni disattivati e delle categorie con articoli (tutto in transazione), popup `FinestraConferma` al posto di `window.confirm`. Manifest e icone quadrate del logo per la schermata Home del telefono. CR: articoli, categorie e furgoni eliminabili in qualsiasi momento (regole precedenti commentate). Commit "Sviluppo frontend, flusso di lavoro webapp e grafica." |
-| 14 dic 2026 | Schermata di benvenuto `componenti/Benvenuto.jsx` (stato + `useEffect` con timer di 1,9 s, animazione nel CSS), scritta da Claude su richiesta di Daniel. Passo 4 completo |
+| 14 dic 2026 | Schermata di benvenuto `componenti/Benvenuto.jsx` (stato + `useEffect` con timer, animazione nel CSS), scritta da Claude su richiesta di Daniel; Daniel porta il timer a 1,8 s. Commit "Schermata di benvenuto". Passo 4 completo |
+| 14 dic 2026 (sera) | Login scritto da Claude: entità `Utente`, `AccessoController` (entra, esci, io), cookie di sessione, tutte le API protette, limite di 5 tentativi al minuto, primo utente dai segreti. Frontend: schermata `Accesso`, `sessione.js`, nome dell'utente dall'account, Esci nella home. Migrazione `AggiuntaUtente` da creare e applicare da Daniel. Poi, su richiesta di Daniel, login spento in sviluppo e acceso online con l'interruttore `Accesso:Attivo` |
 
 ## Stato e prossimi passi
 
 1. **Prova di Emanuele** con l'API vera e sul telefono. Dopo, Daniel decide se tenere l'eliminazione senza vincoli o ripristinare le regole commentate (`CR 11/12`).
-2. **Commit** della schermata di benvenuto.
+2. **Login:** in sviluppo è spento. Daniel crea e applica la migrazione `AggiuntaUtente` su `dev` (la tabella resta vuota), prova e fa il commit. I segreti `PrimoUtente` servono solo per provare il login acceso.
 3. Ordine consigliato: **passo 6 prima delle notifiche push**, che sul telefono funzionano solo con HTTPS (e solo con HTTPS l'icona sulla Home diventa un'app vera).
 4. **Passo 5:**
    - PWA installabile: manifest e icone fatti (11 dic); manca il service worker. L'installazione vera (senza barra del browser e senza il badge di Chrome sull'icona) richiede HTTPS, quindi arriva con la messa online;
    - notifiche push: tabella `push_subscription` e nuova migrazione, chiavi VAPID, invio dall'API quando `AggiornaStato` restituisce `true`.
 5. **Passo 6:**
-   - login con tabella `utente` e password salvata come hash (il nome dell'utente arriverà da lì, non più da `config.js`);
+   - login fatto (14 dic), acceso online da `appsettings.json`: decidere alla messa online se tenerlo (consigliato: senza, chiunque trovi l'indirizzo può vedere ed eliminare i dati) e quanto far durare la sessione; online la sessione richiede HTTPS (cookie Secure) e gli header inoltrati dal proxy del provider (`UseForwardedHeaders`);
+   - `MapFallbackToFile("index.html")` e i file statici dovranno essere accessibili senza login (la fallback policy protegge tutto il resto);
    - backup: `pg_dump` giornaliero oppure piano Neon Launch;
    - messa online: Dockerfile, provider, ruolo e database su `production`, migrazioni, `MapFallbackToFile("index.html")`, file statici in `wwwroot`. Il dominio non è legato al sito dell'azienda: indirizzo del provider o dominio proprio.
 6. **Passo 7:** i tre documenti finali.

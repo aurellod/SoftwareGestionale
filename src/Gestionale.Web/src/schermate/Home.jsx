@@ -1,7 +1,7 @@
-import { ChevronRight, History, PackageMinus, PackagePlus, PackageSearch, Settings, ShoppingCart, Tags, TriangleAlert } from 'lucide-react'
+import { ChevronRight, History, LogOut, PackageMinus, PackagePlus, PackageSearch, Settings, ShoppingCart, Tags, TriangleAlert } from 'lucide-react'
 import { Link } from 'react-router'
-import { NOME_UTENTE } from '../config.js'
 import { useDati } from '../hooks.js'
+import { useSessione } from '../sessione.js'
 
 // Saluto secondo l'ora del giorno
 function saluto() {
@@ -11,15 +11,16 @@ function saluto() {
   return 'Buonasera'
 }
 
-// Pagina iniziale: da qui parte ogni lavoro
+// Pagina iniziale
 function Home() {
+  const { utente, esci } = useSessione()
   const daOrdinare = useDati('/api/giacenze/da-ordinare')
   const quanti = daOrdinare.dati?.length ?? 0
 
   return (
     <>
       <h1>
-        {saluto()}, {NOME_UTENTE}
+        {saluto()}, {utente.nomeUtente}
       </h1>
       <p className="nota">Cosa devi fare?</p>
 
@@ -61,6 +62,15 @@ function Home() {
         <VoceAltro a="/movimenti" Icona={History} testo="Storico movimenti" />
         <VoceAltro a="/articoli" Icona={Tags} testo="Catalogo articoli e categorie" />
         <VoceAltro a="/furgoni/gestione" Icona={Settings} testo="Gestisci furgoni" />
+        {/* Esci solo con il login acceso (online) */}
+        {utente.accessoAttivo && (
+          <li>
+            <button type="button" className="riga" onClick={esci}>
+              <LogOut aria-hidden="true" className="riga-icona" />
+              <span className="riga-corpo riga-titolo">Esci</span>
+            </button>
+          </li>
+        )}
       </ul>
     </>
   )
