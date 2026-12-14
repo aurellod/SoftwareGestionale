@@ -97,6 +97,7 @@ cd src\Gestionale.Web; npm run build; cd ..\..
 Copy-Item -Recurse src\Gestionale.Web\dist src\Gestionale.Api\wwwroot   # wwwroot è in .gitignore
 dotnet run --project src/Gestionale.Api --launch-profile http
 Remove-Item -Recurse src\Gestionale.Api\wwwroot                            # a prova finita
+Remove-Item -Recurse -Force src\Gestionale.Api\bin, src\Gestionale.Api\obj  # e anche bin e obj (vedi sotto)
 
 # Con Docker Desktop (facoltativo), dalla cartella principale
 docker build -t gestionale .
@@ -106,6 +107,7 @@ Problemi già incontrati:
 - **"npm.ps1 non può essere caricato":** si risolve con `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` (già fatto sul PC di Daniel).
 - **"Found another Vite dev process":** c'è un Vite ancora acceso. Fermalo con Ctrl+C nel suo terminale, oppure con `Stop-Process -Id <PID>`. Non usare `--bypass-lock`.
 - **Modifiche al C#:** l'API va fermata e riavviata, altrimenti non si applicano.
+- **Errore con il percorso di `wwwroot` (e poi "Unable to resolve service for type DbContextOptions") dopo aver cancellato `wwwroot`:** in sviluppo .NET si ricorda le cartelle dei file statici in un elenco creato dalla build (`staticwebassets.runtime.json` in `bin`/`obj`), che punta ancora alla cartella cancellata. Si risolve cancellando `bin` e `obj` di `Gestionale.Api` e lanciando `dotnet build` prima di `dotnet ef`, che da solo non ripristina i pacchetti (errore NETSDK1004, `project.assets.json` non trovato) (14 dic, durante la migrazione su `production`).
 
 ## Database (Neon) e credenziali
 
@@ -273,10 +275,10 @@ Menu in basso: **Home, Furgoni, Da ordinare, Storico, Articoli**.
 5. **Passo 6:**
    - login fatto (14 dic), acceso online da `appsettings.json`: decidere alla messa online se tenerlo (consigliato: senza, chiunque trovi l'indirizzo può vedere ed eliminare i dati) e quanto far durare la sessione;
    - preparazione fatta (punto 0): file statici, fallback, Data Protection, Dockerfile;
-   - **provider scelto (14 dic): Koyeb, istanza gratuita, senza carta** (512 MB, 0,1 vCPU, Francoforte; si spegne dopo 1 ora senza traffico e si riaccende alla richiesta successiva). Scelta in prova: se dà problemi (avvio lento, limiti) si cambia, alternative valutate Google Cloud Run e Azure Container Apps (gratis con carta), Render Starter (7 $/mese). Per l'avvio con poca CPU il `Dockerfile` pubblica con ReadyToRun (`-r linux-x64`);
-   - Koyeb: Web Service da GitHub (`aurellod/SoftwareGestionale`, branch `main`, ogni push su `main` rilancia il deploy), builder Dockerfile, istanza Free a Francoforte, porta 8080 HTTP su `/`, health check TCP con grace period ampio (120 s), segreti Koyeb richiamati nelle variabili con `{{ secret.NOME }}`;
-   - variabili d'ambiente: `ConnectionStrings__Gestionale` (branch `production`, ruolo `gestionale_app`, database `gestionale`, host con `-pooler`, formato chiave=valore di Npgsql), `PrimoUtente__Nome`, `PrimoUtente__Password` (da togliere dopo il primo avvio riuscito);
-   - database `production`: ruolo `gestionale_app` e database `gestionale` da creare su Neon; migrazioni applicate dal PC con la connessione diretta, senza salvarla: `$cs = Read-Host` e `dotnet ef database update --project src/Gestionale.Api --connection $cs`;
+   - **provider (14 dic): Render, istanza Free, senza carta** (512 MB, 0,1 CPU, regione Frankfurt, non modificabile dopo la creazione; si spegne dopo 15 minuti senza traffico e impiega circa un minuto a ripartire; 750 ore gratuite al mese, 500 minuti di build al mese). Prima scelta Koyeb scartata: da febbraio 2026, con l'ingresso in Mistral, non accetta più nuovi utenti sui piani gratuiti. Se Render risulta limitante si passa a Google Cloud Run nella regione **europe-west8 (Milano, Tier 1)**: calcolo nella quota gratuita, carta obbligatoria, account a pagamento da attivare entro 91 giorni, possibili centesimi per traffico in uscita e immagini oltre 0,5 GB. Lo stesso `Dockerfile` va bene per entrambi; per l'avvio con poca CPU è pubblicato con ReadyToRun (`-r linux-x64`);
+   - Render: New → Web Service da GitHub (`aurellod/SoftwareGestionale`, branch `main`, ogni push su `main` rilancia build e deploy), linguaggio Docker con `./Dockerfile`, istanza Free, regione Frankfurt. Variabile `PORT=8080` (Render si aspetta 10000 se non indicato; l'immagine ascolta su 8080). TLS gestito da Render davanti al container; l'URL è `https://<nome>.onrender.com`;
+   - variabili d'ambiente: `PORT=8080`, `ConnectionStrings__Gestionale` (branch `production`, ruolo `gestionale_app`, database `gestionale`, host con `-pooler`, formato chiave=valore di Npgsql), `PrimoUtente__Nome`, `PrimoUtente__Password` (da togliere dopo il primo avvio riuscito);
+   - database `production`: ruolo `gestionale_app` e database `gestionale` creati su Neon, migrazioni applicate il 14 dic dal PC con la connessione diretta (`$cs = Read-Host`, poi `dotnet ef database update --project src/Gestionale.Api --connection $cs`).;
    - da fare dopo: backup (`pg_dump` giornaliero oppure piano Neon Launch). Il dominio non è legato al sito dell'azienda: per ora l'indirizzo `*.koyeb.app`.
 6. **Passo 7:** i tre documenti finali.
    - documento funzionale generale;

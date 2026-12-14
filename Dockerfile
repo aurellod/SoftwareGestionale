@@ -11,7 +11,7 @@ RUN npm run build
 
 # 2. Backend: l'SDK .NET compila e pubblica l'API.
 #    ReadyToRun: il codice è già compilato per Linux x64, così l'avvio pesa meno sulla CPU
-#    (l'istanza gratuita di Koyeb ha 0,1 vCPU e si riaccende dopo ogni pausa)
+#    (l'istanza gratuita di Render ha 0,1 CPU e si riaccende dopo ogni pausa)
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS backend
 WORKDIR /src
 COPY src/Gestionale.Api/Gestionale.Api.csproj Gestionale.Api/
